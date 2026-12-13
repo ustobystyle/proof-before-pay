@@ -151,9 +151,29 @@ export function reviewInvoices({ purchaseOrders = PURCHASE_ORDERS, invoices = IN
   return { snapshot: snapshotVersion, evidence_available: evidenceAvailable, findings, totals, note: "Eligible for manual review only. Nothing is approved or paid." };
 }
 
-export function checkInvoice(invoiceNo, snapshotVersion = "snapshot-1") {
-  const snap = SNAPSHOTS[snapshotVersion] || SNAPSHOTS["snapshot-1"];
+// Evidence gate: snapshot-2 amounts may only be calculated when the
+// Receiving Dock partner actually verified R-02 in this run. Declined /
+// unavailable / unverified requests fall back to the last verified
+// snapshot-1 result, marked stale — never a local snapshot-2 raise.
+export function resolveSnapshot(snapshotVersion = "snapshot-1", evidence = {}) {
+  const verified = evidence.status === "verified" &&
+    Array.isArray(evidence.receipt_ids) && evidence.receipt_ids.includes("R-02");
+  if (snapshotVersion === "snapshot-2" && !verified) {
+    return { snap: SNAPSHOTS["snapshot-1"], gated: true, evidence_status: evidence.status || "unverified" };
+  }
+  return { snap: SNAPSHOTS[snapshotVersion] || SNAPSHOTS["snapshot-1"], gated: false, evidence_status: evidence.status || "verified" };
+}
+
+export function checkInvoice(invoiceNo, snapshotVersion = "snapshot-1", evidence = {}) {
+  const { snap, gated, evidence_status } = resolveSnapshot(snapshotVersion, evidence);
   const result = reviewInvoices({ receipts: snap.receipts, snapshotVersion: snap.version });
-  const rows = result.findings.filter((f) => f.invoice_no === normInvoiceNo(invoiceNo));
-  return { ok: rows.length > 0, invoice_no: normInvoiceNo(invoiceNo), snapshot: snap.version, findings: rows, totals: result.totals };
+  let rows = result.findings.filter((f) => f.invoice_no === normInvoiceNo(invoiceNo));
+  if (gated) rows = rows.map((f) => ({ ...f, stale: true, evidence_status }));
+  return {
+    ok: rows.length > 0, invoice_no: normInvoiceNo(invoiceNo),
+    snapshot: snap.version, requested_snapshot: snapshotVersion,
+    evidence_status, stale: gated, do_not_raise: gated,
+    ...(gated ? { note: "Partner evidence declined/unavailable/unverified: showing last verified snapshot-1 amounts, marked stale. Do not raise." } : {}),
+    findings: rows, totals: result.totals,
+  };
 }
