@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "proof_before_pay",
+      "front_man": "proof_assistant",
+      "aliases": [
+        "proof_before_pay",
+        "proof_assistant"
+      ],
+      "url": "proof_before_pay"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

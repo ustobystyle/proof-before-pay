@@ -1,0 +1,78 @@
+{
+  "brand": "Proof Before Pay Assistant",
+  "networks": [
+    {
+      "name": "proof_before_pay",
+      "front_man": "proof_assistant",
+      "hocon": "./proof_before_pay.network.json",
+      "description": "Check what part of an invoice is backed by delivery evidence before manual review.",
+      "tags": [
+        "agentified-website"
+      ],
+      "sample_queries": [
+        "Why is invoice INV-01 on hold?",
+        "How much of INV-01 is eligible for manual review?",
+        "What changed after the second receipt?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://proof-receiving.pages.dev"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the partner sites in allowed_peers, after the visitor agrees."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "proof_before_pay",
+    "front_man": "proof_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#14532d"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "proof_before_pay",
+        "front_man": "proof_assistant",
+        "aliases": [
+          "proof_before_pay",
+          "proof_assistant"
+        ],
+        "url": "proof_before_pay"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_review_state",
+      "check_invoice",
+      "list_exceptions"
+    ]
+  }
+}

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Proof Before Pay — Show the receipt before approving the invoice</title>
+<link rel="stylesheet" href="styles.css"></head>
+<body>
+<header><h1>Proof Before Pay</h1><p>An invoice asks for $200. What can we actually prove was delivered? Synthetic data only — this demo never moves money.</p></header>
+<main>
+<section>
+<label>Receipt snapshot
+<select id="snapshot"><option value="snapshot-1">Snapshot 1 — 8 of 10 received (R-01)</option><option value="snapshot-2">Snapshot 2 — +2 received (R-02)</option></select></label>
+<button id="run">Run demo</button>
+<div id="results" aria-live="polite"></div>
+<details><summary>Source rows</summary><pre id="rows"></pre></details>
+</section>
+<section id="assistant">
+<h2>Ask Proof Before Pay</h2>
+<p>Try: “Why is invoice INV-01 on hold?” The agent runs in your browser and calls read-only evidence tools. Bring your own API key (BYOK) in AI model settings — judges pay for their own model usage; no key is bundled with this site.</p>
+<p id="assistant-status" role="status">Connecting the assistant…</p>
+<div id="agent-app"><div data-ns-slot="header"></div>
+<div class="assistant-tools"><div data-ns-slot="agents"></div>
+<details class="assistant-settings"><summary>⚙ AI model settings</summary><div data-ns-slot="settings"></div></details></div>
+<div data-ns-slot="chat"></div></div>
+</section>
+</main>
+<script type="module">
+import { reviewInvoices, SNAPSHOTS, PURCHASE_ORDERS, INVOICES } from "./js/review.js";
+const money = c => "$" + (c/100).toFixed(2);
+function run(){
+  const v = document.querySelector("#snapshot").value;
+  const r = reviewInvoices({ receipts: SNAPSHOTS[v].receipts, snapshotVersion: v });
+  const groups = [["Eligible for manual review", f=>f.eligible_cents>0, f=>money(f.eligible_cents)],
+    ["Pending evidence", f=>f.pending_cents>0, f=>money(f.pending_cents)],
+    ["Blocked / duplicate", f=>f.blocked_cents>0||f.status==="DUPLICATE", f=>f.status==="DUPLICATE"?"$0":money(f.blocked_cents)]];
+  document.querySelector("#results").innerHTML = groups.map(([t,sel,amt]) =>
+    `<h3>${t}</h3><ul>` + r.findings.filter(sel).map(f =>
+      `<li><details><summary>${f.invoice_no} (row ${f.row}) — ${amt(f)} · ${f.status}</summary><p>${f.reason}</p><pre>${JSON.stringify(f.evidence||{},null,2)}</pre></details></li>`).join("") + "</ul>").join("")
+    + `<p><strong>Totals:</strong> eligible ${money(r.totals.eligible_cents)} · pending ${money(r.totals.pending_cents)} · blocked ${money(r.totals.blocked_cents)}. Eligible for manual review only — nothing is approved or paid.</p>`;
+  document.querySelector("#rows").textContent = JSON.stringify({purchase_orders:PURCHASE_ORDERS,receipts:SNAPSHOTS[v].receipts,invoices:INVOICES},null,2);
+}
+document.querySelector("#run").addEventListener("click", run);
+document.querySelector("#snapshot").addEventListener("change", run);
+run();
+</script>
+<script type="module" src="site.js"></script>
+</body></html>

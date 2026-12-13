@@ -1,0 +1,4 @@
+body{font-family:system-ui,sans-serif;max-width:880px;margin:2rem auto;padding:0 1rem;line-height:1.5;color:#14201a}
+h1{color:#14532d} button{background:#14532d;color:#fff;border:0;padding:.6rem 1.2rem;border-radius:.5rem;cursor:pointer}
+select{padding:.5rem} pre{background:#f3f6f4;padding:1rem;overflow:auto;border-radius:.5rem}
+section{margin:2rem 0} details{margin:.3rem 0}
